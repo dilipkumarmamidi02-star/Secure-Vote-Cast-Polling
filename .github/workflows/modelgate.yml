@@ -1,0 +1,18 @@
+name: modelgate
+on: [push]
+
+jobs:
+  evaluate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Score the model
+        run: python scripts/evaluate.py --out metrics.json
+
+      - name: Gate the release
+        run: |
+          curl --fail-with-body -X POST "https://model-gate-flow.base44.app/api/public-routes/ingest" \
+            -H "Authorization: Bearer ${{ secrets.MODELGATE_TOKEN }}" \
+            -H "Content-Type: application/json" \
+            -d @metrics.json
